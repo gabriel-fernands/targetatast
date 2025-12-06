@@ -1,0 +1,85 @@
+version: '3.9'
+
+services:
+
+  postgres_commission:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: commission_db
+      POSTGRES_USER: commission
+      POSTGRES_PASSWORD: commission
+    ports:
+      - "5435:5432"
+    volumes:
+      - commission_data:/var/lib/postgresql/data
+    networks:
+      - sales-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U commission"]
+      interval: 5s
+      retries: 10
+      start_period: 5s
+
+  postgres_estoque:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: estoque_db
+      POSTGRES_USER: estoque
+      POSTGRES_PASSWORD: estoque
+    ports:
+      - "5433:5432"
+    volumes:
+      - estoque_data:/var/lib/postgresql/data
+    networks:
+      - sales-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U estoque"]
+      interval: 5s
+      retries: 10
+      start_period: 5s
+
+  postgres_juros:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_DB: juros_db
+      POSTGRES_USER: juros
+      POSTGRES_PASSWORD: juros
+    ports:
+      - "5434:5432"
+    volumes:
+      - juros_data:/var/lib/postgresql/data
+    networks:
+      - sales-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U juros"]
+      interval: 5s
+      retries: 10
+      start_period: 5s
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sales_api
+    depends_on:
+      postgres_commission:
+        condition: service_healthy
+      postgres_estoque:
+        condition: service_healthy
+      postgres_juros:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    networks:
+      - sales-network
+
+networks:
+  sales-network:
+    driver: bridge
+
+volumes:
+  commission_data:
+  estoque_data:
+  juros_data:
